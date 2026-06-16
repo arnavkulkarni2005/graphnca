@@ -1,0 +1,53 @@
+# Grapher-NCA Configuration (Patch-wise)
+
+model:
+  variant: "patch_grapher"       # baseline | patch_grapher
+  multilevel: true               # use two-level MedNCA hierarchy
+  nca_channels: 64
+  hidden_size: 512
+  nca_steps: 10
+  async_update_rate: 0.5
+
+  grapher:
+    k_neighbors: 9               # k for kNN graph construction
+    patch_size: 16               # patch size for patch-level graph
+    ffn_expansion: 4             # FFN hidden = nca_channels * expansion
+    ffn_dropout: 0.0
+
+  multilevel_config:
+    downsample_factor: 4
+    level1_steps: 10
+    level2_steps: 10
+    # Ablation options (Table III):
+    #   b1b1: level1=baseline,      level2=baseline
+    #   m1b1: level1=patch_grapher, level2=baseline
+    #   m1m1: level1=patch_grapher, level2=patch_grapher
+    level1_module: "patch_grapher"
+    level2_module: "baseline"
+
+data:
+  image_size: 256
+  train_dir: "data/data/ISIC2018/train"
+  val_dir: "data/data/ISIC2018/val"
+  test_dir: "data/data/ISIC2018/test"
+  num_workers: 4
+  pin_memory: true
+
+training:
+  epochs: 100
+  batch_size: 4
+  lr: 1.0e-4
+  weight_decay: 1.0e-4
+  optimizer: "adamw"
+  scheduler: "cosine"
+  grad_clip: 1.0
+  loss_patch_size: 64            # patch size for patch-wise Dice loss
+  ensemble_runs: 10
+
+logging:
+  use_wandb: false
+  project: "grapher-nca"
+  run_name: "patch_grapher_multilevel"
+  save_dir: "checkpoints"
+  save_every: 10
+  log_every: 50
